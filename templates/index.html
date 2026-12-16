@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vazifalar</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div>
+        <p class="eyebrow">SQLite bilan saqlanadi</p>
+        <h1>Vazifalar ro'yxati</h1>
+        <p class="subtitle">Kundalik ishlarni rejalashtiring va nazorat qiling.</p>
+      </div>
+      <div class="stats">
+        <div class="stat"><span class="stat-num">{{ counts['total'] or 0 }}</span><span class="stat-label">Jami</span></div>
+        <div class="stat"><span class="stat-num">{{ counts['active'] or 0 }}</span><span class="stat-label">Faol</span></div>
+        <div class="stat"><span class="stat-num">{{ counts['done'] or 0 }}</span><span class="stat-label">Bajarilgan</span></div>
+      </div>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashes">
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <section class="card">
+      <h2>Yangi vazifa qo'shish</h2>
+      <form class="task-form" action="{{ url_for('add_task') }}" method="post">
+        <div class="field field-main">
+          <label for="title">Nomi <span class="req">*</span></label>
+          <input id="title" name="title" type="text" placeholder="Masalan: Hisobot tayyorlash" required maxlength="120">
+        </div>
+        <div class="field">
+          <label for="due_date">Muddat</label>
+          <input id="due_date" name="due_date" type="date">
+        </div>
+        <div class="field field-full">
+          <label for="description">Tavsif (ixtiyoriy)</label>
+          <textarea id="description" name="description" rows="2" placeholder="Qisqacha izoh..."></textarea>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn primary">Qo'shish</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="list-head">
+        <h2>Vazifalar</h2>
+        <div class="filters">
+          <a class="filter {% if status == 'all' %}active{% endif %}" href="{{ url_for('index', status='all') }}">Hammasi</a>
+          <a class="filter {% if status == 'active' %}active{% endif %}" href="{{ url_for('index', status='active') }}">Faol</a>
+          <a class="filter {% if status == 'done' %}active{% endif %}" href="{{ url_for('index', status='done') }}">Bajarilgan</a>
+        </div>
+      </div>
+
+      {% if tasks %}
+        <ul class="task-list">
+          {% for task in tasks %}
+            <li class="task {% if task['is_done'] %}done{% endif %}">
+              <form class="toggle-form" action="{{ url_for('toggle_task', task_id=task['id'], status=status) }}" method="post">
+                <button type="submit" class="toggle" title="Holatni o'zgartirish" aria-label="Holatni o'zgartirish">
+                  {% if task['is_done'] %}&#10003;{% else %}&nbsp;{% endif %}
+                </button>
+              </form>
+              <div class="task-body">
+                <div class="task-title-row">
+                  <span class="task-title">{{ task['title'] }}</span>
+                  {% if task['due_date'] %}
+                    <span class="badge due">Muddat: {{ task['due_date'] }}</span>
+                  {% endif %}
+                  {% if task['is_done'] %}
+                    <span class="badge done-badge">Bajarilgan</span>
+                  {% endif %}
+                </div>
+                {% if task['description'] %}
+                  <p class="task-desc">{{ task['description'] }}</p>
+                {% endif %}
+                <p class="task-meta">Yaratilgan: {{ task['created_at'][:16].replace('T', ' ') }}</p>
+              </div>
+              <div class="task-actions">
+                <a class="btn small" href="{{ url_for('edit_task', task_id=task['id']) }}">Tahrirlash</a>
+                <form action="{{ url_for('delete_task', task_id=task['id'], status=status) }}" method="post" onsubmit="return confirm('Vazifani o\'chirishni xohlaysizmi?');">
+                  <button type="submit" class="btn small danger">O'chirish</button>
+                </form>
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="empty">
+          <p>Hozircha vazifalar yo'q.</p>
+          <p class="muted">Yuqoridagi forma orqali birinchi vazifangizni qo'shing.</p>
+        </div>
+      {% endif %}
+    </section>
+
+    <footer class="footer">
+      <p>Ma'lumotlar <code>tasks.db</code> (SQLite) faylida saqlanadi.</p>
+    </footer>
+  </div>
+</body>
+</html>
